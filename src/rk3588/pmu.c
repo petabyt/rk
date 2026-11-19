@@ -256,17 +256,34 @@ int rk3588_init_power_domains(void) {
 	}
 
 	// Enable memory repair by hardware
+#if DISPLAY_RESET_STAGE != 12
 	pmu->bisr_con[1] = 0xffffffff;
 	pmu->bisr_con[2] = 0xffffffff;
 	pmu->bisr_con[3] = 0xffffffff;
+#endif
+#if DISPLAY_RESET_STAGE == 7 || DISPLAY_RESET_STAGE == 13
+	return 0;
+#endif
 
 	// Enable automatic clock open/gating
 	pmu->biu_auto_con[0] = 0xffffffff;
 	pmu->biu_auto_con[1] = 0xffffffff;
+#if DISPLAY_RESET_STAGE == 8
+	return 0;
+#endif
 
 	if (power_up(PD_PHP)) return -1;
+#if DISPLAY_RESET_STAGE == 9
+	return 0;
+#endif
 	if (power_up(PD_SECURE)) return -1;
+#if DISPLAY_RESET_STAGE == 10
+	return 0;
+#endif
 	if (power_up(PD_VOP)) return -1;
+#if DISPLAY_RESET_STAGE == 11
+	return 0;
+#endif
 	if (power_up(PD_VO1)) return -1;
 
 	return 0;

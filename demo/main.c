@@ -96,6 +96,11 @@ int entry(uintptr_t firmware_function, uintptr_t _start) {
 			puts("Valid DTB present");
 		} else {
 			puts("Invalid DTB");
+
+			strcpy(buf1, "dtb[0]: ");
+			itoa(dtb[0], buf2, 16);
+			strcat(buf1, buf2);
+			puts(buf1);
 		}
 	}
 
@@ -111,9 +116,6 @@ int entry(uintptr_t firmware_function, uintptr_t _start) {
 		puts(buf1);
 	}
 
-	for (int i = 0x10000000; i != 0; i--) {
-		__asm__("nop");
-	}
 
 	puts("Turning off...");
 	fw_handler(PSCI_SYSTEM_OFF, 0, 0, 0);

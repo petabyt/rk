@@ -3,7 +3,8 @@
 .global _start
 _start:
 	adr x20, exception_table
-	msr vbar_el2, x20
+	//msr vbar_el2, x20
+	nop
 	adr x1, _start
 	b entry
 	.int 0x0
