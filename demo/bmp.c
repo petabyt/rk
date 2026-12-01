@@ -1,6 +1,6 @@
 #include <stdint.h>
 #include "font.h"
-#include "../src/firmware.h"
+#include "../src/fuboot.h"
 #include "main.h"
 
 #define BACKGROUND_COLOR 0x4398D7

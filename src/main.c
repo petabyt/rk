@@ -1,11 +1,49 @@
-// Hands off control to a payload appended to the end of the image
-// And passes to it a function that can be used to do stuff with system/screen/serial/etc
 #include <string.h>
 #include "main.h"
-#include "firmware.h"
+#include "asm.h"
+#include "fuboot.h"
 
 // Memory shared between EL2/EL3
-static uint8_t *shared_mem;
+uint8_t *ttbl_buffer;
+uint8_t *fw_buffer;
+uint8_t *dtb_buffer;
+
+int c_entry(void) {
+	plat_setup_init();
+
+	set_vbar_el3((uintptr_t)exception_table);
+
+	clear_daifclr();
+
+	// Allow ICH_* register access
+	enable_icc_sre_el3(1);
+
+	// enable timer
+	set_cntv_clt(1);
+
+	// Allow floating point registers
+	set_cptr_el3(0);
+
+	set_scr_el3((1 << 11) // ST
+		| (1 << 10) // We will be in arm64
+		| (1 << 8) // Enable hypervisor call
+		| (1 << 0) // EL0 and EL1 in non secure state
+	);
+
+	set_sctlr_el3(0x30C50838);
+
+	char ttbl_buffer[0x2000];
+	plat_setup_mmu(ttbl_buffer);
+
+	uint8_t buffer[1000];
+	fw_buffer = buffer;
+
+	plat_setup_hardware();
+
+	jump_to_payload();
+
+	return 0;
+}
 
 uint64_t smc_handler(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4) {
 	return process_firmware_call(p1, p2, p3, p4);
@@ -13,7 +51,7 @@ uint64_t smc_handler(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4) {
 
 static void bsod(void) {
 	// No font is included in this minimal binary, so just fill the screen with blue
-	uint32_t *fb = (void *)plat_get_framebuffer();
+	uint32_t *fb = (void *)plat_framebuffer_base;
 	if (fb != NULL) {
 		for (int i = 0; i < (1080 * 1920); i++) {
 			fb[i] = 0x0000FF;
@@ -55,7 +93,7 @@ uint64_t process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p
 	}
 
 	// Flush cache between calls
-	dcache_flush(STACK_TOP - STACK_SIZE, STACK_TOP);
+	dcache_flush(plat_stack_top - plat_stack_size, plat_stack_top);
 
 	return rc;
 }
@@ -96,9 +134,6 @@ void jump_to_payload(void) {
 		header = (struct FuPayloadHeader *)header->relocation_addr;
 	}
 
-	uint8_t buffer[500];
-	shared_mem = buffer;
-
 	debug("Calling ", (uintptr_t)header->boot_code);
 
 	entry *fn = (entry *)header->boot_code;
@@ -114,15 +149,4 @@ void jump_to_payload(void) {
 	puts("Returned from payload");
 
 	halt();
-}
-
-// Jump to a u-boot.bin payload
-void jump_to_uboot(uintptr_t text_addr, uint32_t image_size) {
-	memcpy((void *)text_addr, (void *)_end_of_image, image_size);
-	dcache_clean(text_addr, text_addr + image_size);
-	//disable_mmu_el3();
-	typedef void c(void);
-	puts("Jumping to u-boot");
-	c *x = (c *)text_addr;
-	x();
 }

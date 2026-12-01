@@ -1,6 +1,12 @@
 #include <main.h>
-#include <firmware.h>
+#include <fuboot.h>
 #include "rk3588.h"
+#include "../asm.h"
+
+const uintptr_t plat_uart_base = UART2;
+const uintptr_t plat_framebuffer_base = 0xd0000000;
+const uintptr_t plat_stack_top = 0xc0000000;
+const uintptr_t plat_stack_size = 0xc0000000;
 
 void plat_setup_mmu(void *buffer) {
 	buffer = (void *)align_to_4kb((uintptr_t)buffer);
@@ -25,7 +31,7 @@ void plat_setup_mmu(void *buffer) {
 	tbl += ttbl_block_1gb(tbl, 0x1c0000000, 3);
 
 	setup_tt_el3(tcr, mair, (uintptr_t)buffer);
-	enable_mmu_el3();
+	set_mmu_el3_enabled(1);
 }
 
 void plat_get_mem_map(void *buffer) {
@@ -39,19 +45,11 @@ void plat_get_mem_map(void *buffer) {
 	map->items[1].end_addr = 0x10000000;
 	map->items[2].flags = FU_MEM_ATTR_UNUSED;
 	map->items[2].start_addr = 0x10000000;
-	map->items[2].end_addr = 0xc0000000 - STACK_SIZE;
+	map->items[2].end_addr = 0xc0000000 - plat_stack_top;
 	map->items[3].flags = FU_MEM_ATTR_MMIO;
 	// TODO: section for stack
 	map->items[3].start_addr = 0xc0000000;
 	map->items[3].end_addr = 0x100000000;
-}
-
-volatile void *plat_get_uart_base(void) {
-	return (volatile void *)UART2;
-}
-
-uintptr_t plat_get_framebuffer(void) {
-	return 0xd0000000;
 }
 
 void plat_reset(void) {

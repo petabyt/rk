@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "../src/firmware.h"
+#include "../src/fuboot.h"
 #include "main.h"
 
 static int bmp_status = 1;

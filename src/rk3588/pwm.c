@@ -53,7 +53,7 @@ void pwm_setup_continuous(int idx, int period, int duty) {
 	c->ctrl = 0b11; // pwn_en and cont mode
 }
 
-void pwm_set_peroid(int idx, int period) {
+void pwm_set_period(int idx, int period) {
 	volatile struct PwmChannel *c = get_channel(idx);
 	c->ctrl &= ~(1);
 	c->period_hpr = period;	

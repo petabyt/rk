@@ -1,22 +1,21 @@
 #include <string.h>
 #include <stdint.h>
 #include <rk3588.h>
-#include "main.h"
-#include "firmware.h"
-#include "rk3588/genbook.dtb.out.h"
+#include <main.h>
+#include <fuboot.h>
 
-static uint8_t *dtb_addr;
-static uint8_t *shared_mem;
+extern const char dtb_data[];
+extern unsigned int dtb_data_len;
 
 uint64_t plat_process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4) {
-	uint8_t *buf = shared_mem;
+	uint8_t *buf = fw_buffer;
 	struct FuScreenList *screens = (void *)(buf); buf += 0x40;
 	struct FuDeviceInfo *info = (void *)(buf); buf += 0x40;
 	struct FuMemoryMap *map = (void *)(buf);
 	switch (p1) {
 	case FU_GET_SCREEN_LIST:
 		screens->length = 1;
-		screens->screens[0].framebuffer_addr = plat_get_framebuffer();
+		screens->screens[0].framebuffer_addr = plat_framebuffer_base;
 		screens->screens[0].width = 1920;
 		screens->screens[0].height = 1080;
 		screens->screens[0].stride = 1920 * 4;
@@ -33,16 +32,13 @@ uint64_t plat_process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint6
 		strcpy(info->product, "Genbook");
 		return (uintptr_t)info;
 	case FU_GET_DTB:
-		return (uintptr_t)dtb_addr;
+		return (uintptr_t)dtb_buffer;
 	}
 
 	return FU_ERROR;
 }
 
-int c_entry(void) {
-	char ttbl_buffer[0x2000];
-	plat_setup_mmu(ttbl_buffer);
-
+void plat_setup_init(void) {
 	// GPIO0_C4_1V8_D lcd pwr on
 	gpio_set_dir(0, RK_PIN_C4, 1); gpio_set_pin(0, RK_PIN_C4, 1);
 	// GPIO4_A3_3V3_D blen
@@ -63,20 +59,13 @@ int c_entry(void) {
 	// cw2015 battery
 	rk3588_set_pin_func(1, RK_PIN_A3, 9);
 	rk3588_set_pin_func(1, RK_PIN_A2, 9);
+}
 
+void plat_setup_hardware(void) {
 	rk3588_sgrf_init();
 	rk3588_init_power_domains();
 
-	rk3588_setup_video_edp1(plat_get_framebuffer(), 1920, 1080);
+	rk3588_setup_video_edp1(plat_framebuffer_base, 1920, 1080);
 
-	uint8_t buffer[1000];
-	shared_mem = buffer;
-
-	uint8_t dtb_data_copy[sizeof(dtb_data)];
-	memcpy(dtb_data_copy, dtb_data, sizeof(dtb_data));
-	dtb_addr = dtb_data_copy;
-
-	jump_to_payload();
-
-	return 0;
+	memcpy(dtb_buffer, dtb_data, dtb_data_len);
 }

@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <main.h>
 #include "rk3399.h"
+#include "../asm.h"
 
 /* Low-level init routines
 
@@ -93,9 +94,9 @@ int sys_soc_setup(void) {
 
 	rk_setup_stimer();
 
-	debug("CPU ID: ", asm_get_mpidr() & 0xff);
+	debug("CPU ID: ", get_mpidr() & 0xff);
 
-	uint32_t el = (asm_get_el() >> 2) & 3;
+	uint32_t el = (get_el() >> 2) & 3;
 	debug("We are in EL", el);
 
 	return 0;

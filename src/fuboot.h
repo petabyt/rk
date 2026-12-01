@@ -69,8 +69,12 @@ typedef uint64_t fu_call_handler(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t
 #define FU_GET_MEM_MAP        0xf0000005
 // returns: pointer to FuDeviceInfo structure
 #define FU_GET_DEVICE_INFO    0xf0000007
-// returns: pointer to dtb. Will last forever
+// returns: pointer to minimal dtb. Will last forever
 #define FU_GET_DTB            0xf0000008
+// returns pointer to DTB overlay to be applied to kernel DTBs
+#define FU_GET_DTB_OVERLAY    0xf0000009
+// Restarts into maskrom/FEL mode
+#define FU_RESET_TO_MASKROM   0xf000000a
 
 // 0xf1xxxxxx: Device enumeration commands
 

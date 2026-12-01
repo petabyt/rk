@@ -1,12 +1,12 @@
 #include <string.h>
 #include <stdint.h>
 #include <rk3399.h>
-#include "main.h"
-#include "firmware.h"
-#include "rk3399/pinebook.dtb.out.h"
+#include "../main.h"
+#include "../fuboot.h"
+#include "../asm.h"
 
-static uint8_t *dtb_addr;
-static uint8_t *shared_mem;
+extern const char dtb_data[];
+extern unsigned int dtb_data_len;
 
 static void blink_loop(void) {
 	gpio_set_pin(0, RK_PIN_B3, 0);
@@ -21,14 +21,14 @@ static void blink_loop(void) {
 }
 
 uint64_t plat_process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4) {
-	uint8_t *buf = shared_mem;
+	uint8_t *buf = fw_buffer;
 	struct FuScreenList *screens = (void *)(buf); buf += 0x40;
 	struct FuDeviceInfo *info = (void *)(buf); buf += 0x40;
 	struct FuMemoryMap *map = (void *)(buf);
 	switch (p1) {
 	case FU_GET_SCREEN_LIST:
 		screens->length = 1;
-		screens->screens[0].framebuffer_addr = plat_get_framebuffer();
+		screens->screens[0].framebuffer_addr = plat_framebuffer_base;
 		screens->screens[0].width = 1920;
 		screens->screens[0].height = 1080;
 		screens->screens[0].stride = 1920 * 4;
@@ -45,17 +45,14 @@ uint64_t plat_process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint6
 		strcpy(info->product, "Pinebook Pro");
 		return (uintptr_t)info;
 	case FU_GET_DTB:
-		return (uintptr_t)dtb_addr;
+		return (uintptr_t)dtb_data;
 	}
 
 	return FU_ERROR;
 }
 
-int c_entry(void) {
-	asm_set_cnt_freq(24000000); // 24mhz
-
-	char ttbl_buffer[0x2000];
-	plat_setup_mmu(ttbl_buffer);
+void plat_setup_init(void) {
+	set_cnt_freq(24000000); // 24mhz
 
 	enable_uart();
 	uart_init(1500000);
@@ -96,9 +93,9 @@ int c_entry(void) {
 	// cw2015 battery
 	pmugrf_gpio_iomux_set(5, 7, 6, 1); // gpio1b3_sel = i2c4sensor_sda
 	pmugrf_gpio_iomux_set(5, 9, 8, 1); // gpio1b4_sel = i2c4sensor_scl
+}
 
-	//usleep(20000); // wait for devices to power on
-
+void plat_setup_hardware(void) {
 	reset_timer0();
 	setup_cru();
 	rk3399_cpu_clock_start();
@@ -112,17 +109,8 @@ int c_entry(void) {
 	rk_clr_set_bits((uint32_t *)(GRF_BASE + GRF_SOC_CON20), 5, 5, 1);
 
 	edp_init(EDP_BASE);
-	rk3399_init_vop(VOP_LIT_BASE, plat_get_framebuffer());
+	rk3399_init_vop(VOP_LIT_BASE, plat_framebuffer_base);
 	edp_enable(EDP_BASE, 10, 2);
 
-	uint8_t buffer[1000];
-	shared_mem = buffer;
-
-	uint8_t dtb_data_copy[sizeof(dtb_data)];
-	memcpy(dtb_data_copy, dtb_data, sizeof(dtb_data));
-	dtb_addr = dtb_data_copy;
-
-	jump_to_payload();
-
-	return 0;
+	memcpy(dtb_buffer, dtb_data, dtb_data_len);	
 }

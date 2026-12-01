@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "main.h"
+#include "asm.h"
 
 void rk_clr_set_bits(volatile void *d, int bit_end, int bit_start, int v) {
 	uint32_t temp = 0;
@@ -17,8 +18,8 @@ void rk_clr_set_bits(volatile void *d, int bit_end, int bit_start, int v) {
 }
 
 void usleep(unsigned int us) {
-	uint64_t then = asm_get_cpu_timer() + us;
-	while (then > asm_get_cpu_timer()) {
+	uint64_t then = get_cpu_timer() + us;
+	while (then > get_cpu_timer()) {
 		__asm__ volatile("nop");
 	}
 }
@@ -39,6 +40,7 @@ void nop_sleep_short(void) {
 	}
 }
 
+__attribute__((noreturn))
 void halt(void) {
 	while (1) {
 		asm("wfi");
@@ -76,7 +78,7 @@ uint64_t exception_handler(uint64_t p1, uint64_t sp) {
 	}
 
 	puts("!!!!! Exception !!!!!");
-	debug("we are in EL", asm_get_el() >> 2);
+	debug("we are in EL", get_el() >> 2);
 	debug("esr_el3: ", esr_el3);
 	debug("elr_el3: ", elr_el3);
 	debug("x0: ", registers[1]);

@@ -2,8 +2,8 @@
 _start:
 
 b shim
-bin: .incbin "../../img/rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin", 4
-
+bin: .incbin "../../img/rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.24.bin", 4
+.balign 4
 shim:
 
 stp x0, x1, [sp, #-0x10]!

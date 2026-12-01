@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "main.h"
+#include "asm.h"
 
 // AF: 1
 // SH: Inner Shareable
@@ -30,10 +31,10 @@ void dcache_flush(uintptr_t start_addr, uintptr_t end_addr) {
 	end_addr = ((end_addr) + 0x40) & ~(uint64_t)0x3f;
 	__asm__("dsb sy");
 	while (start_addr < end_addr) {
-		asm_dc_civac(start_addr);
+		dc_civac(start_addr);
 		start_addr += 0x40;
 	}
-	asm_dc_civac(start_addr);
+	dc_civac(start_addr);
 	__asm__("dsb sy");
 }
 
@@ -42,10 +43,10 @@ void dcache_invalidate(uintptr_t start_addr, uintptr_t end_addr) {
 	end_addr = ((end_addr) + 0x40) & ~(uint64_t)0x3f;
 	__asm__("dsb sy");
 	while (start_addr < end_addr) {
-		asm_dc_ivac(start_addr);
+		dc_ivac(start_addr);
 		start_addr += 0x40;
 	}
-	asm_dc_ivac(start_addr);
+	dc_ivac(start_addr);
 	__asm__("dsb sy");
 }
 
@@ -54,9 +55,9 @@ void dcache_clean(uintptr_t start_addr, uintptr_t end_addr) {
 	end_addr = ((end_addr) + 0x40) & ~(uint64_t)0x3f;
 	__asm__("dsb sy");
 	while (start_addr < end_addr) {
-		asm_dc_cvac(start_addr);
+		dc_cvac(start_addr);
 		start_addr += 0x40;
 	}
-	asm_dc_cvac(start_addr);
+	dc_cvac(start_addr);
 	__asm__("dsb sy");
 }

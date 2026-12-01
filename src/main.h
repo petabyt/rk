@@ -1,10 +1,9 @@
 #ifndef PINE_BOOT
 #define PINE_BOOT
 
-#define STACK_TOP 0xc0000000
-#define STACK_SIZE 0x10000
-// Stack pointer for EL2 payload (TODO: may conflict with firmware stack)
-#define STACK2_TOP (STACK_TOP - (STACK_SIZE / 2))
+// Stack pointer for EL2 payload
+// TODO: better way to reserve this
+#define STACK2_TOP (plat_stack_top - (plat_stack_size / 2))
 
 #ifndef __ASM__
 #include <stdint.h>
@@ -12,15 +11,24 @@
 /// End of image, aligned. defined in linker script.
 extern char _end_of_image[];
 
-/// Get platform's preferred gpio address
-volatile void *plat_get_uart_base(void);
+extern char exception_table[];
+
+extern const uintptr_t plat_uart_base;
+extern const uintptr_t plat_stack_top;
+extern const uintptr_t plat_stack_size;
+extern const uintptr_t plat_framebuffer_base;
+
+extern uint8_t *ttbl_buffer;
+extern uint8_t *fw_buffer;
+extern uint8_t *dtb_buffer;
 
 /// Write the platform memory map structure into a buffer
 /// May not be accurate if the payload has been relocated.
 void plat_get_mem_map(void *buffer);
 
-/// Get address for where framebuffer should be stored (should be setup as noncache memory)
-uintptr_t plat_get_framebuffer(void);
+void plat_setup_init(void);
+
+void plat_setup_hardware(void);
 
 /// Function that implements platform-specific firmware calls
 uint64_t plat_process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4);
@@ -52,29 +60,7 @@ int gpio_get_pin(int gpio, int pin);
 // In this func: rk_clr_set_bits(&a, 5, 0, 0x0); == sets bits [5:0] of ptr a
 void rk_clr_set_bits(volatile void *d, int bit_end, int bit_start, int v);
 
-void start_in_el2(uintptr_t addr, uintptr_t stack_pointer);
-void start_in_el2_32bit(uintptr_t addr);
-void start_in_el1(uintptr_t addr);
-
-// asm.S
-void asm_dc_civac(uint64_t addr);
-void asm_dc_ivac(uint64_t addr);
-void asm_dc_cvac(uint64_t addr);
-void asm_set_cnt_freq(uint64_t hz);
-void asm_enable_ints(void);
-void asm_enable_int_groups(int scratch);
-void asm_disable_ints(void);
-uint64_t asm_get_el_es(void);
-uint64_t asm_get_mpidr(void);
-uint32_t asm_get_el(void);
-void setup_tt_el3(uint64_t tcr, uint64_t mair, uintptr_t ttbr0);
-void enable_mmu_el3(void);
-void disable_mmu_el3(void);
-/// Enable data cache coherency between all CPU cores of all clusters
-void asm_enable_smp_cache_coherency(void);
 /// Return value of CPU tick timer in microseconds
-uint64_t asm_get_cpu_timer(void);
-/// Performs dc civac on memory region
 void dcache_flush(uintptr_t start_addr, uintptr_t end_addr);
 /// Performs dc ivac
 void dcache_invalidate(uintptr_t start_addr, uintptr_t end_addr);
