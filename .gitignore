@@ -11,3 +11,4 @@ graveyard
 config.mk
 rk3588-drivers
 *.out.h
+/build/

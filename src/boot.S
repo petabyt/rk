@@ -2,7 +2,6 @@
 
 .extern plat_stack_top
 
-// Bootrom hands off here, on core 0.
 .global _start
 _start:
 	// Setup stack pointer
@@ -12,4 +11,4 @@ _start:
 	.extern c_entry
 	bl c_entry
 
-	ret // return to bootrom
+	ret // return to bootrom, if applicable
