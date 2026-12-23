@@ -79,7 +79,7 @@ static int build_handler(uint8_t *buf, int of, uintptr_t target_func) {
 	return of;
 }
 
-// Pass in buffer size >= 0x800
+// Pass in buffer size >= 0x800 and aligned to 0x800
 int build_vectbl(uint8_t *buf, void (*int_handler)(void)) {
 	for (int i = 0; i < 16; i++) {
 		switch (i) {

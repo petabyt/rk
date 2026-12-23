@@ -1,8 +1,9 @@
-// TODO: Finish this driver
-#include <main.h>
-#include "rk3399.h"
+#include "main.h"
+#include "mmc.h"
 
-struct Sdmmc {
+static const _Bool verbose = 1;
+
+struct __attribute__((packed)) Sdmmc {
     uint32_t ctrl;
     uint32_t pwren;
     uint32_t clkdiv;
@@ -67,33 +68,6 @@ struct Sdmmc {
 #define SDMMC_CMD_RESP_EXP			1 << 6
 #define CMD_IDX_MASK 0b11111
 
-#define SDCMD_GO_IDLE_STATE          0
-#define SDCMD_ALL_SEND_CID           2
-#define SDCMD_SEND_RELATIVE_ADDR     3
-#define SDCMD_SET_DSR                4
-#define SDCMD_SELECT_CARD            7
-#define SDCMD_SEND_IF_COND           8
-#define SDCMD_SEND_CSD               9
-#define SDCMD_SEND_CID              10
-#define SDCMD_STOP_TRANSMISSION     12
-#define SDCMD_SEND_STATUS           13
-#define SDCMD_GO_INACTIVE_STATE     15
-#define SDCMD_SET_BLOCKLEN          16
-#define SDCMD_READ_SINGLE_BLOCK     17
-#define SDCMD_READ_MULTIPLE_BLOCK   18
-#define SDCMD_WRITE_BLOCK           24
-#define SDCMD_WRITE_MULTIPLE_BLOCK  25
-#define SDCMD_PROGRAM_CSD           27
-#define SDCMD_SET_WRITE_PROT        28
-#define SDCMD_CLR_WRITE_PROT        29
-#define SDCMD_SEND_WRITE_PROT       30
-#define SDCMD_ERASE_WR_BLOCK_START  32
-#define SDCMD_ERASE_WR_BLK_END      33
-#define SDCMD_ERASE                 38
-#define SDCMD_LOCK_UNLOCK           42
-#define SDCMD_APP_CMD               55
-#define SDCMD_GEN_CMD               56
-
 #define SDMMC_INT_EBE 15 // End-bit error (read)/Write no CRC (EBE)
 #define SDMMC_INT_ACD 14 // Auto command done (ACD)
 #define SDMMC_INT_SBE 13 // Start-bit error (SBE)
@@ -115,7 +89,7 @@ struct Sdmmc {
 #define SDMMC_STATUS_CARD_PRESENT 8
 #define SDMMC_STATUS_FSM_STATE_MASK 0x78
 
-void sdmmc_dump_status(volatile struct Sdmmc *mmc) {
+static void sdmmc_dump_status(volatile struct Sdmmc *mmc) {
 	if (mmc->status >> SDMMC_STATUS_DATA_BUSY & 1) {
 		puts("Data busy");
 	}
@@ -126,13 +100,13 @@ void sdmmc_dump_status(volatile struct Sdmmc *mmc) {
 	//debug("fsm: ", fsm);
 }
 
-int sdmmc_reset_fifo(volatile struct Sdmmc *mmc) {
+static int sdmmc_reset_fifo(volatile struct Sdmmc *mmc) {
 	mmc->ctrl |= (1 << 1); // reset FIFO
 	while (mmc->ctrl & (1 << 1));
 	return 0;
 }
 
-void sdmmc_verbose_intsts(volatile struct Sdmmc *mmc) {
+static void verbose_intsts(volatile struct Sdmmc *mmc) {
 	if ((mmc->rintsts >> SDMMC_INT_EBE) & 1) {
 	puts("End-bit error (read)/Write no CRC (EBE) is set");
 	}
@@ -198,7 +172,7 @@ void sdmmc_verbose_intsts(volatile struct Sdmmc *mmc) {
 	}
 }
 
-int sdmmc_set_cmd(volatile struct Sdmmc *mmc, uint32_t val) {
+static int sdmmc_set_cmd(volatile struct Sdmmc *mmc, uint32_t val) {
 	mmc->cmd = val;
 	int tmout = 1000;
 	while (mmc->cmd >> 31 & 1) {
@@ -210,13 +184,13 @@ int sdmmc_set_cmd(volatile struct Sdmmc *mmc, uint32_t val) {
 	return 0;
 }
 
-int sdmmc_poll_int(volatile struct Sdmmc *mmc, int type, int tmout) {
+static int sdmmc_poll_int(volatile struct Sdmmc *mmc, int type, int tmout) {
 	while (tmout) {
 		usleep(1);
 		tmout--;
 		int sts = mmc->rintsts & 0xffff;
 		if (sts == 0) continue;
-		sdmmc_verbose_intsts(mmc);
+		verbose_intsts(mmc);
 		if (mmc->rintsts & (1 << type)) {
 			mmc->rintsts = 1 << type;
 			return 0;
@@ -226,7 +200,7 @@ int sdmmc_poll_int(volatile struct Sdmmc *mmc, int type, int tmout) {
 	return 1;
 }
 
-int sdmmc_cmd(volatile struct Sdmmc *mmc, uint32_t cmd, uint32_t cmdarg) {
+static int sdmmc_cmd(volatile struct Sdmmc *mmc, uint32_t cmd, uint32_t cmdarg) {
 	sdmmc_reset_fifo(mmc);
 
 	mmc->cmdarg = cmdarg;
@@ -274,11 +248,10 @@ int sdmmc_init(volatile struct Sdmmc *mmc) {
 	return 0;	
 }
 
-int sd_setup(void) {
-	volatile struct Sdmmc *mmc = (volatile struct Sdmmc *)SDMMC_START;
+int dwsd_init(uintptr_t base_addr) {
+	volatile struct Sdmmc *mmc = (volatile struct Sdmmc *)base_addr;
 
 	mmc->rintsts = 0xfffff;
-
 	mmc->rintsts = 0xffff;
 	sdmmc_reset_fifo(mmc);
 	mmc->cmdarg = 0;
@@ -300,5 +273,9 @@ int sd_setup(void) {
 		debug("sdmmcdata: ", mmc->data);
 	}
 
-	return 0;
+	return -1;
+}
+
+int dwsd_op(uintptr_t base_addr, void *buffer, unsigned int n_bytes, _Bool in) {
+	return -1;
 }

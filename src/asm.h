@@ -207,7 +207,6 @@ static inline void start_in_el2_32bit(uintptr_t addr) {
 }
 
 static inline void start_in_el2(uintptr_t entry_addr, uintptr_t sp_el2) {
-    uint64_t val = 0;
     uint64_t sctlr_el3 = 0;
     uint64_t sctlr_el2 = 0;
     uint64_t hcr_el2 = 0;
@@ -216,15 +215,6 @@ static inline void start_in_el2(uintptr_t entry_addr, uintptr_t sp_el2) {
 
     __asm__ volatile("msr ELR_EL3, %0" : : "r"(entry_addr));
     __asm__ volatile("msr SP_EL2, %0" : : "r"(sp_el2));
-
-    //__asm__ volatile("mrs %0, ttbr0_el3" : "=r"(val)); // TODO
-    //__asm__ volatile("msr ttbr0_el2, %0" : : "r"(val));
-
-    //__asm__ volatile("mrs %0, tcr_el3" : "=r"(val)); // TODO
-    //__asm__ volatile("msr tcr_el2, %0" : : "r"(val));
-
-    //__asm__ volatile("mrs %0, mair_el3" : "=r"(val)); // TODO
-    //__asm__ volatile("msr mair_el2, %0" : : "r"(val));
 
     //__asm__ volatile("msr cptr_el3, xzr");
     __asm__ volatile("msr cptr_el2, %0" : : "r"(0x33ffULL));
@@ -243,11 +233,8 @@ static inline void start_in_el2(uintptr_t entry_addr, uintptr_t sp_el2) {
     sctlr_el3 |= (1ULL << 0); // M (MMU)
     __asm__ volatile("msr SCTLR_EL3, %0" : : "r"(sctlr_el3));
 
-    // Init EL2 system control registers
+    // Enter the payload with the EL2 MMU off; no EL2 tables are installed.
     sctlr_el2 = 0x30C50830ULL;
-    sctlr_el2 |= (1ULL << 0); // M
-    sctlr_el2 |= (1ULL << 2); // C
-    sctlr_el2 |= (1ULL << 12); // I
     __asm__ volatile("msr sctlr_el2, %0" : : "r"(sctlr_el2));
 
     hcr_el2 |= (1ULL << 1);

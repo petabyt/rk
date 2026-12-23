@@ -2,7 +2,7 @@
 #include "main.h"
 
 #define DPCD_SINK_CONTROL_FIELD		0x600
-struct AnalogixEdp {
+struct __attribute__((packed)) AnalogixEdp {
 	char	res0[0x10];
 	uint32_t	dp_tx_version;
 	char	res1[0x4];

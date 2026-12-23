@@ -3,12 +3,15 @@
 #define FUBOOT_H
 #include <stdint.h>
 
-// Relocate the entire image, including the header.
-#define FUBOOT_FLAG_RELOCATE_IMAGE (1 << 0)
-// Relocate the payload that follows the 0x50 byte header
-#define FUBOOT_FLAG_RELOCATE_PAYLOAD (1 << 1)
-// Add a custom payload offset. Is 0x50 by default
-#define FUBOOT_FLAG_CUSTOM_PAYLOAD_OFFSET (1 << 2)
+enum FuHeaderFlags {
+	// Relocate the entire image, including the header.
+	FUBOOT_FLAG_RELOCATE_IMAGE = (1 << 0),
+	// Relocate the payload that follows the 0x50 byte header
+	FUBOOT_FLAG_RELOCATE_PAYLOAD = (1 << 1),
+	// Add a custom payload offset. Is 0x50 by default
+	FUBOOT_FLAG_CUSTOM_PAYLOAD_OFFSET = (1 << 2),
+};
+
 struct __attribute__((packed)) FuPayloadHeader {
 	/// This small section can contain setup code to setup registers and jump to
 	/// whatever runs next.
@@ -17,7 +20,7 @@ struct __attribute__((packed)) FuPayloadHeader {
 	uint32_t magic;
 	/// Version of FUEFI this binary expects.
 	uint32_t version;
-	/// See PAYLOAD_FLAG_*
+	/// See FuHeaderFlags
 	uint32_t flags;
 	// Size of this entire image, including header
 	uint32_t img_size;
@@ -75,6 +78,8 @@ typedef uint64_t fu_call_handler(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t
 #define FU_GET_DTB_OVERLAY    0xf0000009
 // Restarts into maskrom/FEL mode
 #define FU_RESET_TO_MASKROM   0xf000000a
+// Returns 1 if board recovery button is currently being pressed
+#define FU_RECOVERY_PRESSED   0xf000000b
 
 // 0xf1xxxxxx: Device enumeration commands
 
@@ -142,4 +147,5 @@ struct __attribute__((packed)) FuDeviceInfo {
 	char vendor[16];
 	char product[16];
 };
+
 #endif

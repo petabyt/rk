@@ -39,25 +39,25 @@ void dcache_flush(uintptr_t start_addr, uintptr_t end_addr) {
 }
 
 void dcache_invalidate(uintptr_t start_addr, uintptr_t end_addr) {
-	start_addr = ((start_addr) - 0x40) & ~(uint64_t)0x3f;
-	end_addr = ((end_addr) + 0x40) & ~(uint64_t)0x3f;
-	__asm__("dsb sy");
+	if (start_addr >= end_addr)
+		return;
+	start_addr &= ~(uintptr_t)0x3f;
+	__asm__ volatile("dsb sy" ::: "memory");
 	while (start_addr < end_addr) {
 		dc_ivac(start_addr);
 		start_addr += 0x40;
 	}
-	dc_ivac(start_addr);
-	__asm__("dsb sy");
+	__asm__ volatile("dsb sy" ::: "memory");
 }
 
 void dcache_clean(uintptr_t start_addr, uintptr_t end_addr) {
-	start_addr = ((start_addr) - 0x40) & ~(uint64_t)0x3f;
-	end_addr = ((end_addr) + 0x40) & ~(uint64_t)0x3f;
-	__asm__("dsb sy");
+	if (start_addr >= end_addr)
+		return;
+	start_addr &= ~(uintptr_t)0x3f;
+	__asm__ volatile("dsb sy" ::: "memory");
 	while (start_addr < end_addr) {
 		dc_cvac(start_addr);
 		start_addr += 0x40;
 	}
-	dc_cvac(start_addr);
-	__asm__("dsb sy");
+	__asm__ volatile("dsb sy" ::: "memory");
 }

@@ -8,18 +8,6 @@
 extern const char dtb_data[];
 extern unsigned int dtb_data_len;
 
-static void blink_loop(void) {
-	gpio_set_pin(0, RK_PIN_B3, 0);
-	gpio_set_dir(0, RK_PIN_A2, 1);
-	while (1) {
-		gpio_set_dir(0, RK_PIN_A2, 1);
-		gpio_set_pin(0, RK_PIN_A2, 1);
-		nop_sleep();
-		gpio_set_pin(0, RK_PIN_A2, 0);
-		nop_sleep();
-	}
-}
-
 uint64_t plat_process_firmware_call(uint64_t p1, uint64_t p2, uint64_t p3, uint64_t p4) {
 	uint8_t *buf = fw_buffer;
 	struct FuScreenList *screens = (void *)(buf); buf += 0x40;

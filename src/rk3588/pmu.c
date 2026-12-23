@@ -174,7 +174,7 @@ static struct SetupConfig get_pd_config(int pd) {
 
 // TODO: Unused
 // BUI = Bus interface unit
-int enable_biu(int pd, struct SetupConfig *cfg) {
+static int enable_biu(int pd, struct SetupConfig *cfg) {
 	volatile struct Pmu *pmu = (volatile struct Pmu *)PMU;
 	// Enable sending idle request to PD BIU by software
 	rk_clr_set_bits(&pmu->biu_idle_sftcon[cfg->biu_idle_sftcon_reg], cfg->biu_idle_sftcon_bit, cfg->biu_idle_sftcon_bit, 1);
@@ -196,7 +196,7 @@ int enable_biu(int pd, struct SetupConfig *cfg) {
 	return 0;
 }
 
-int power_up_memory(int pd, struct SetupConfig *cfg) {
+static int power_up_memory(int pd, struct SetupConfig *cfg) {
 	volatile struct Pmu *pmu = (volatile struct Pmu *)PMU;
 	rk_clr_set_bits(&pmu->mem_pwr_gate_sftcon[cfg->mem_pwr_gate_sftcon_reg], cfg->mem_pwr_gate_sftcon_bit, cfg->mem_pwr_gate_sftcon_bit, 1);
 	usleep(1000); // wtf
@@ -215,7 +215,7 @@ int power_up_memory(int pd, struct SetupConfig *cfg) {
 	return 0;
 }
 
-int power_up(int pd) {
+static int power_up(int pd) {
 	debug("Powering up pd ", pd);
 	volatile struct Pmu *pmu = (volatile struct Pmu *)PMU;
 
